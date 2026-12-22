@@ -124,7 +124,8 @@ final class SpeechListener {
         StableTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(1.1))
             guard !Task.isCancelled else { return }
-            await self?.FinishUtterance()
+            // Eigener Task: eintreffende Ergebnisse brechen StableTask ab, das Auswerten soll aber weiterlaufen
+            Task { await self?.FinishUtterance() }
         }
     }
 

@@ -52,4 +52,5 @@ Datenschutzerklärung: [DATENSCHUTZ.md](DATENSCHUTZ.md)
 
 | Version | Änderungen |
 |---|---|
+| 1.0.1 | Wortgruppen werden zuverlässiger zusammengehalten |
 | 1.0.0 | Erste Fassung: fortlaufendes Zuhören, Übersetzung, Bedeutungen, Vorlesen, Wörterbuch, Verlauf |
