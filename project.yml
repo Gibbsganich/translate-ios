@@ -1,0 +1,57 @@
+name: Translate
+options:
+  bundleIdPrefix: com.gibbsganich
+  deploymentTarget:
+    iOS: "26.0"
+  createIntermediateGroups: true
+  developmentLanguage: de
+
+targets:
+  Translate:
+    type: application
+    platform: iOS
+    sources:
+      - path: Sources
+        excludes:
+          - Info.plist
+          - PrivacyInfo.xcprivacy
+      - path: Sources/PrivacyInfo.xcprivacy
+        buildPhase: resources
+    settings:
+      base:
+        PRODUCT_NAME: Translate
+        PRODUCT_BUNDLE_IDENTIFIER: com.gibbsganich.translate
+        MARKETING_VERSION: 1.0.0
+        CURRENT_PROJECT_VERSION: 1
+        SWIFT_VERSION: "5.0"
+        TARGETED_DEVICE_FAMILY: "1,2"
+        ASSETCATALOG_COMPILER_APPICON_NAME: AppIcon
+        CODE_SIGNING_ALLOWED: NO
+        CODE_SIGNING_REQUIRED: NO
+        CODE_SIGN_IDENTITY: ""
+        ENABLE_USER_SCRIPT_SANDBOXING: NO
+    info:
+      path: Sources/Info.plist
+      properties:
+        CFBundleDisplayName: Translate
+        CFBundleDevelopmentRegion: de
+        CFBundleLocalizations:
+          - de
+        CFBundleShortVersionString: $(MARKETING_VERSION)
+        CFBundleVersion: $(CURRENT_PROJECT_VERSION)
+        LSRequiresIPhoneOS: true
+        UILaunchScreen: {}
+        UIApplicationSceneManifest:
+          UIApplicationSupportsMultipleScenes: false
+        UISupportedInterfaceOrientations:
+          - UIInterfaceOrientationPortrait
+        UISupportedInterfaceOrientations~ipad:
+          - UIInterfaceOrientationPortrait
+          - UIInterfaceOrientationPortraitUpsideDown
+          - UIInterfaceOrientationLandscapeLeft
+          - UIInterfaceOrientationLandscapeRight
+        UIBackgroundModes:
+          - audio
+        NSMicrophoneUsageDescription: Das Mikrofon wird benötigt, um gesprochene englische Wörter zu erkennen und zu übersetzen.
+        NSSpeechRecognitionUsageDescription: Gesprochene englische Wörter werden auf dem Gerät in Text umgewandelt.
+        ITSAppUsesNonExemptEncryption: false

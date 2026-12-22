@@ -1,0 +1,35 @@
+import Foundation
+import Observation
+
+struct AppError: LocalizedError {
+    let Text: String
+    static func Message(_ Text: String) -> AppError { AppError(Text: Text) }
+    var errorDescription: String? { Text }
+}
+
+/// Einstellungen der App, gespeichert in UserDefaults.
+@MainActor
+@Observable
+final class AppSettings {
+    /// Übersetzung nach dem Erkennen automatisch vorlesen
+    var SpeakAloud: Bool { didSet { Store.set(SpeakAloud, forKey: "SpeakAloud") } }
+    /// Weitere Bedeutungen mit dem Sprachmodell des Geräts ermitteln
+    var ShowMeanings: Bool { didSet { Store.set(ShowMeanings, forKey: "ShowMeanings") } }
+    /// Aussprache, die erkannt werden soll: en-US oder en-GB
+    var RecognitionLocale: String { didSet { Store.set(RecognitionLocale, forKey: "RecognitionLocale") } }
+    /// Sprechpause in Sekunden, nach der ein Wort als beendet gilt
+    var PauseSeconds: Double { didSet { Store.set(PauseSeconds, forKey: "PauseSeconds") } }
+    /// Zuhören nach so vielen Minuten ohne erkanntes Wort beenden (0 = nie)
+    var AutoStopMinutes: Int { didSet { Store.set(AutoStopMinutes, forKey: "AutoStopMinutes") } }
+
+    @ObservationIgnored private let Store = UserDefaults.standard
+
+    init() {
+        let Defaults = UserDefaults.standard
+        SpeakAloud = Defaults.object(forKey: "SpeakAloud") as? Bool ?? false
+        ShowMeanings = Defaults.object(forKey: "ShowMeanings") as? Bool ?? true
+        RecognitionLocale = Defaults.string(forKey: "RecognitionLocale") ?? "en-US"
+        PauseSeconds = Defaults.object(forKey: "PauseSeconds") as? Double ?? 0.7
+        AutoStopMinutes = Defaults.object(forKey: "AutoStopMinutes") as? Int ?? 15
+    }
+}

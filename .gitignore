@@ -1,0 +1,7 @@
+Translate.xcodeproj/
+build/
+DerivedData/
+*.ipa
+Payload/
+Sources/Info.plist
+.DS_Store
