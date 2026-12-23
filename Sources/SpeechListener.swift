@@ -18,8 +18,9 @@ final class SpeechListener {
     private var Analyzer: SpeechAnalyzer?
     private var ResultsTask: Task<Void, Never>?
     private var StableTask: Task<Void, Never>?
-    private var PendingText = ""
-    private var PendingAlternatives: [String] = []
+    private var Assembler = UtteranceAssembler()
+    private var ShownText = ""
+    private var PauseSeconds = 0.7
     private var IsFinishing = false
     private(set) var IsRunning = false
     private var Observers: [NSObjectProtocol] = []
@@ -40,7 +41,8 @@ final class SpeechListener {
         let Module = SpeechTranscriber(
             locale: Locale,
             transcriptionOptions: [],
-            reportingOptions: [.volatileResults, .fastResults, .alternativeTranscriptions],
+            // Ohne .fastResults: etwas später, aber bei einzelnen Wörtern zuverlässiger
+            reportingOptions: [.volatileResults, .alternativeTranscriptions],
             attributeOptions: []
         )
         if let Request = try await AssetInventory.assetInstallationRequest(supporting: [Module]) {
@@ -52,8 +54,9 @@ final class SpeechListener {
 
         let NewAnalyzer = SpeechAnalyzer(modules: [Module])
         let (Stream, Continuation) = AsyncStream.makeStream(of: AnalyzerInput.self)
-        PendingText = ""
-        PendingAlternatives = []
+        Assembler = UtteranceAssembler()
+        ShownText = ""
+        self.PauseSeconds = PauseSeconds
         IsFinishing = false
 
         ResultsTask = Task { [weak self] in
@@ -61,7 +64,8 @@ final class SpeechListener {
                 for try await Result in Module.results {
                     let Text = String(Result.text.characters)
                     let Alternatives = Result.alternatives.map { String($0.characters) }
-                    self?.Handle(Text, Alternatives: Alternatives, IsFinal: Result.isFinal)
+                    self?.Handle(Text, Alternatives: Alternatives, IsFinal: Result.isFinal,
+                                 Start: Result.range.start.seconds, End: Result.range.end.seconds)
                 }
             } catch is CancellationError {
             } catch {
@@ -108,21 +112,25 @@ final class SpeechListener {
 
     // MARK: Ergebnisse
 
-    private func Handle(_ Text: String, Alternatives: [String], IsFinal: Bool) {
-        if IsFinal {
-            // Alternativen sind nur aussagekräftig, wenn die Äußerung aus einem Stück besteht
-            PendingAlternatives = PendingText.isEmpty ? Alternatives : []
-            PendingText = Self.Join(PendingText, Text)
-            OnPartial?(PendingText)
-        } else {
-            OnPartial?(Self.Join(PendingText, Text))
-        }
+    private func Handle(_ Text: String, Alternatives: [String], IsFinal: Bool, Start: Double, End: Double) {
+        Assembler.Add(Text, Alternatives: Alternatives, IsFinal: IsFinal, Start: Start, End: End)
+        ShowPartial()
+    }
+
+    /// Anzeige nur bei tatsächlicher Änderung aktualisieren.
+    private func ShowPartial() {
+        let Text = Assembler.DisplayText
+        guard Text != ShownText else { return }
+        ShownText = Text
+        OnPartial?(Text)
+
         // Zweite Absicherung neben der Pausenerkennung (z. B. bei Hintergrundgeräuschen):
         // Ändert sich der Text eine Weile nicht mehr, gilt das Wort als beendet.
         StableTask?.cancel()
-        guard IsRunning else { return }
+        guard IsRunning, !Text.isEmpty else { return }
+        let Delay = max(1.6, PauseSeconds + 0.8)
         StableTask = Task { [weak self] in
-            try? await Task.sleep(for: .seconds(1.1))
+            try? await Task.sleep(for: .seconds(Delay))
             guard !Task.isCancelled else { return }
             // Eigener Task: eintreffende Ergebnisse brechen StableTask ab, das Auswerten soll aber weiterlaufen
             Task { await self?.FinishUtterance() }
@@ -133,27 +141,21 @@ final class SpeechListener {
     private func FinishUtterance() async {
         guard IsRunning, !IsFinishing, let Analyzer else { return }
         IsFinishing = true
+        Assembler.BeginFinish(At: Capture.FedSeconds)
         try? await Analyzer.finalize(through: nil)
-        try? await Task.sleep(for: .milliseconds(120))   // Ergebnis trifft über ResultsTask ein
+        // Das endgültige Ergebnis trifft über ResultsTask ein; höchstens 0,6 s darauf warten
+        for _ in 0..<30 where !Assembler.SawFinal {
+            try? await Task.sleep(for: .milliseconds(20))
+        }
         IsFinishing = false
+        guard IsRunning else { return }   // zwischenzeitlich beendet: Stop() übernimmt das Wort
         Commit()
     }
 
     private func Commit() {
-        let Text = PendingText.trimmingCharacters(in: .whitespacesAndNewlines)
-        let Alternatives = PendingAlternatives
-        PendingText = ""
-        PendingAlternatives = []
-        guard !Text.isEmpty else { return }
-        StableTask?.cancel()
-        OnUtterance?(Text, Alternatives)
-    }
-
-    private static func Join(_ First: String, _ Second: String) -> String {
-        let Left = First.trimmingCharacters(in: .whitespaces)
-        let Right = Second.trimmingCharacters(in: .whitespaces)
-        if Left.isEmpty { return Right }
-        return Right.isEmpty ? Left : Left + " " + Right
+        let Finished = Assembler.Commit()
+        if let Finished { OnUtterance?(Finished.Text, Finished.Alternatives) }
+        ShowPartial()
     }
 
     // MARK: Unterbrechungen
@@ -210,6 +212,12 @@ final class MicrophoneCapture: @unchecked Sendable {
     private var NoiseFloor: Double?
     private var SpeechDuration = 0.0
     private var SilenceDuration = 0.0
+    private var FedFrames: Int64 = 0
+
+    /// Länge des bisher an die Erkennung übergebenen Tons (Sekunden)
+    var FedSeconds: Double {
+        ProcessQueue.sync { Double(FedFrames) / (Target?.sampleRate ?? 16000) }
+    }
 
     func Start(Target: AVAudioFormat, Continuation: AsyncStream<AnalyzerInput>.Continuation, PauseSeconds: Double) throws {
         self.Target = Target
@@ -218,6 +226,7 @@ final class MicrophoneCapture: @unchecked Sendable {
             self.PauseSeconds = PauseSeconds
             Muted = false
             NoiseFloor = nil
+            FedFrames = 0
         }
         try StartEngine()
     }
@@ -269,7 +278,10 @@ final class MicrophoneCapture: @unchecked Sendable {
 
     private func Process(_ Buffer: AVAudioPCMBuffer) {
         guard !Muted else { return }
-        if let Output = Convert(Buffer) { Continuation?.yield(AnalyzerInput(buffer: Output)) }
+        if let Output = Convert(Buffer) {
+            FedFrames += Int64(Output.frameLength)
+            Continuation?.yield(AnalyzerInput(buffer: Output))
+        }
         DetectPause(Buffer)
     }
 

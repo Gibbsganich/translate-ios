@@ -22,6 +22,7 @@ Wunsch vor. Nach dem Start ist keine weitere Bedienung nötig. Alles läuft **au
 | Aufgabe | Technik von Apple | Datei |
 |---|---|---|
 | Zuhören und Erkennen | SpeechAnalyzer / SpeechTranscriber (iOS 26) | `Sources/SpeechListener.swift` |
+| Wort zusammensetzen (mit Tests in `Tests/`) | – | `Sources/UtteranceAssembler.swift` |
 | Übersetzen | Translation | `Sources/Translator.swift` |
 | Weitere Bedeutungen | Foundation Models (Apple Intelligence) | `Sources/Translator.swift` |
 | Vorlesen | AVSpeechSynthesizer | `Sources/Speaker.swift` |
@@ -52,6 +53,7 @@ Datenschutzerklärung: [DATENSCHUTZ.md](DATENSCHUTZ.md)
 
 | Version | Änderungen |
 |---|---|
+| 1.0.4 | Kein Flackern mehr; erkannte Wörter gehen nicht mehr verloren oder werden verkürzt („Turkey“ → „To“) |
 | 1.0.3 | Name „Translate DE“ wie in App Store Connect |
 | 1.0.2 | Neuer Name, weil „Translate“ bei Apple vergeben ist |
 | 1.0.1 | Wortgruppen werden zuverlässiger zusammengehalten |

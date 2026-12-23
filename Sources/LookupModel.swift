@@ -140,8 +140,19 @@ final class LookupModel {
     }
 
     private func LookUp(_ Word: String, Alternatives: [String]) {
-        // Schon nachgeschlagen: alten Eintrag nach oben holen statt doppelt aufzunehmen
-        Entries.removeAll { $0.English.lowercased() == Word.lowercased() }
+        // Schon nachgeschlagen: vorhandenen Eintrag nach oben holen, ohne ihn neu aufzubauen
+        if let Index = Entries.firstIndex(where: { $0.English.lowercased() == Word.lowercased() }) {
+            var Known = Entries[Index]
+            if !Known.German.isEmpty, Known.German != "–" {
+                Known.LookupDate = Date()
+                if Index > 0 { Entries.remove(at: Index); Entries.insert(Known, at: 0) } else { Entries[0] = Known }
+                CurrentId = Known.Id
+                HistoryStore.Save(Entries)
+                if Prefs.SpeakAloud, State == .Listening { Voice.Speak(Known.German, Language: "de-DE") }
+                return
+            }
+            Entries.remove(at: Index)
+        }
         let Entry = LookupEntry(English: Word, Alternatives: Alternatives)
         Entries.insert(Entry, at: 0)
         if Entries.count > HistoryStore.MaxEntries { Entries.removeLast(Entries.count - HistoryStore.MaxEntries) }

@@ -16,6 +16,7 @@ struct ContentView: View {
         @Bindable var Model = Model
         NavigationStack {
             VStack(spacing: 0) {
+                HeardLine
                 CurrentCard
                 Divider()
                 HistoryList
@@ -70,15 +71,22 @@ struct ContentView: View {
 
     // MARK: Aktuelles Wort
 
+    /// Feste Zeile für das gerade Gehörte. Das letzte Wort darunter bleibt dabei stehen, damit nichts flackert.
+    private var HeardLine: some View {
+        Text(Model.PartialText.isEmpty ? " " : "Gehört: \(Model.PartialText)")
+            .font(.subheadline)
+            .foregroundStyle(.secondary)
+            .lineLimit(1)
+            .truncationMode(.head)
+            .padding(.horizontal, 20)
+            .padding(.top, 8)
+            .accessibilityHidden(Model.PartialText.isEmpty)
+    }
+
     private var CurrentCard: some View {
         ScrollView {
             VStack(spacing: 10) {
-                if !Model.PartialText.isEmpty {
-                    Text(Model.PartialText)
-                        .font(.title2)
-                        .foregroundStyle(.secondary)
-                        .padding(.top, 24)
-                } else if let Entry = Model.Current {
+                if let Entry = Model.Current {
                     EntryDetail(Entry)
                 } else {
                     ContentUnavailableView(

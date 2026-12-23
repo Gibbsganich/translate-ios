@@ -15,6 +15,11 @@ jobs:
       - name: Xcode-Version anzeigen
         run: xcodebuild -version
 
+      - name: Worterkennung testen
+        run: |
+          swiftc -o "$RUNNER_TEMP/AssemblerTests" Sources/UtteranceAssembler.swift Tests/main.swift
+          "$RUNNER_TEMP/AssemblerTests"
+
       - name: XcodeGen installieren
         run: brew install xcodegen
 
