@@ -30,7 +30,7 @@ final class SpeechListener {
     func Start(LocaleIdentifier: String, PauseSeconds: Double) async throws {
         guard !IsRunning else { return }
         guard await AVAudioApplication.requestRecordPermission() else {
-            throw AppError.Message("Kein Zugriff auf das Mikrofon. Bitte in den iOS-Einstellungen unter Apps → ReadTranslate → Mikrofon erlauben.")
+            throw AppError.Message("Kein Zugriff auf das Mikrofon. Bitte in den iOS-Einstellungen unter Apps → Translate DE → Mikrofon erlauben.")
         }
         guard SpeechTranscriber.isAvailable,
               let Locale = await SpeechTranscriber.supportedLocale(equivalentTo: Locale(identifier: LocaleIdentifier)) else {
