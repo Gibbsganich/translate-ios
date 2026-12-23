@@ -1,4 +1,4 @@
-# Translate – Lesehilfe Englisch → Deutsch für iPhone und iPad
+# ReadTranslate – Lesehilfe Englisch → Deutsch für iPhone und iPad
 
 Beim Lesen englischer Literatur ein Wort laut sprechen – die App zeigt die deutsche Bedeutung an und liest sie auf
 Wunsch vor. Nach dem Start ist keine weitere Bedienung nötig. Alles läuft **auf dem Gerät**.
@@ -41,8 +41,8 @@ Der Workflow **„TestFlight hochladen“** wird von Hand gestartet (Actions →
 Einmalig vorbereiten:
 
 1. developer.apple.com → Identifiers: App-ID `com.gibbsganich.translate` anlegen.
-2. App Store Connect: neue App mit dieser Bundle-ID anlegen. Der Name muss im App Store einmalig sein;
-   auf dem Home-Bildschirm heißt die App unabhängig davon „Translate“.
+2. App Store Connect: neue App mit dieser Bundle-ID anlegen. Der Name muss im App Store einmalig sein.
+   Dasselbe gilt für den Namen auf dem Home-Bildschirm („ReadTranslate“, `CFBundleDisplayName` und `CFBundleName` in `project.yml`).
 3. Secrets in diesem Repository (Settings → Secrets and variables → Actions), dieselben Werte wie bei den anderen Apps:
    `APPLE_TEAM_ID`, `ASC_KEY_ID`, `ASC_ISSUER_ID`, `ASC_KEY_P8`.
 
@@ -52,5 +52,6 @@ Datenschutzerklärung: [DATENSCHUTZ.md](DATENSCHUTZ.md)
 
 | Version | Änderungen |
 |---|---|
+| 1.0.2 | Neuer Name „ReadTranslate“, weil „Translate“ bei Apple vergeben ist |
 | 1.0.1 | Wortgruppen werden zuverlässiger zusammengehalten |
 | 1.0.0 | Erste Fassung: fortlaufendes Zuhören, Übersetzung, Bedeutungen, Vorlesen, Wörterbuch, Verlauf |

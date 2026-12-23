@@ -22,7 +22,7 @@ struct ContentView: View {
                 Divider()
                 ListenPanel
             }
-            .navigationTitle("Translate")
+            .navigationTitle("ReadTranslate")
             .navigationBarTitleDisplayMode(.inline)
             .toolbar {
                 ToolbarItemGroup(placement: .topBarTrailing) {

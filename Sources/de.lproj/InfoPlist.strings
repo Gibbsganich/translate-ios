@@ -1,2 +1,3 @@
 /* Deutsche Lokalisierung: damit iOS Systemmenüs auf Deutsch anzeigt */
-"CFBundleDisplayName" = "Translate";
+"CFBundleDisplayName" = "ReadTranslate";
+"CFBundleName" = "ReadTranslate";

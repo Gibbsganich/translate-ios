@@ -1,4 +1,4 @@
-# Datenschutzerklärung für die App „Translate“
+# Datenschutzerklärung für die App „ReadTranslate“
 
 Stand: 22. Dezember 2026
 
@@ -12,7 +12,7 @@ E-Mail: bs69@outlook.com
 
 ## 2. Grundsatz
 
-Translate ist eine Lesehilfe für iPhone und iPad: Gesprochene englische Wörter werden erkannt und ins Deutsche übersetzt.
+ReadTranslate ist eine Lesehilfe für iPhone und iPad: Gesprochene englische Wörter werden erkannt und ins Deutsche übersetzt.
 Die App ist so gebaut, dass der Anbieter **keine personenbezogenen Daten** der Nutzer erhält:
 
 - Es gibt keine Server des Anbieters, kein Benutzerkonto und keine Registrierung.
