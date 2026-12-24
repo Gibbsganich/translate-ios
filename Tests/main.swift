@@ -105,7 +105,7 @@ func Pauses(_ Parts: [(Double, Double)], Pause: Double = 1.0) -> String {
 Check("Ein Wort", Pauses([(-65, 2), (-30, 0.5), (-65, 3)]), "3.5")
 Check("Kurzes Zögern im Satz", Pauses([(-65, 2), (-30, 0.8), (-65, 0.7), (-30, 0.5), (-65, 3)]), "5.0")
 Check("Leise Silben im Satz", Pauses([(-65, 2), (-35, 0.6), (-58, 1.2), (-35, 0.5), (-65, 3)]), "5.3")
-Check("Langer Satz", Pauses([(-60, 2), (-30, 6), (-48, 0.8), (-30, 6), (-60, 2)]), "17.8")
+Check("Langer Satz", Pauses([(-60, 2), (-30, 6), (-48, 0.8), (-30, 6), (-60, 2)]), "15.8")
 Check("Zwei Wörter", Pauses([(-65, 2), (-30, 0.5), (-65, 3), (-30, 0.5), (-65, 3)]), "3.5 7.0")
 Check("Stille", Pauses([(-65, 10)]), "")
 

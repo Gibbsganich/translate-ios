@@ -39,7 +39,7 @@ struct PauseDetector {
             return false
         }
         SilenceDuration += Duration
-        guard IsSpeaking, SilenceDuration >= PauseSeconds else { return false }
+        guard IsSpeaking, SilenceDuration + 0.001 >= PauseSeconds else { return false }
         let WasSpeech = SpeechDuration >= 0.1
         Reset()
         return WasSpeech
