@@ -1,36 +1,34 @@
 import Foundation
 import FoundationModels
+import NaturalLanguage
 import Translation
 import UIKit
 
-/// Übersetzung Englisch → Deutsch mit Apples Übersetzungsfunktion, ausschließlich auf dem Gerät.
+/// Übersetzung zwischen Englisch und Deutsch mit Apples Übersetzungsfunktion, ausschließlich auf dem Gerät.
 @MainActor
 final class Translator {
-    static let Source = Locale.Language(identifier: "en")
-    static let Target = Locale.Language(identifier: "de")
-
-    private var Session: TranslationSession?
+    private var Sessions: [Direction: TranslationSession] = [:]
     private var LastTask: Task<Void, Never>?
 
-    static func LanguagesInstalled() async throws -> Bool {
-        switch await LanguageAvailability().status(from: Source, to: Target) {
+    static func LanguagesInstalled(_ Mode: Direction) async throws -> Bool {
+        switch await LanguageAvailability().status(from: Mode.Source, to: Mode.Target) {
         case .installed: return true
         case .supported: return false
-        default: throw AppError.Message("Die Übersetzung Englisch → Deutsch wird auf diesem Gerät nicht unterstützt.")
+        default: throw AppError.Message("Die Übersetzung \(Mode.Title) wird auf diesem Gerät nicht unterstützt.")
         }
     }
 
-    /// Übersetzungen laufen nacheinander über dieselbe Sitzung.
-    func Translate(_ Text: String) async throws -> String {
+    /// Übersetzungen laufen nacheinander über eine Sitzung je Richtung.
+    func Translate(_ Text: String, Mode: Direction) async throws -> String {
         let Previous = LastTask
         let Work = Task { () throws -> String in
             await Previous?.value
-            let Current = Session ?? TranslationSession(installedSource: Self.Source, target: Self.Target)
-            Session = Current
+            let Current = Sessions[Mode] ?? TranslationSession(installedSource: Mode.Source, target: Mode.Target)
+            Sessions[Mode] = Current
             do {
                 return try await Current.translate(Text).targetText
             } catch {
-                Session = nil   // beim nächsten Wort mit neuer Sitzung versuchen
+                Sessions[Mode] = nil   // beim nächsten Wort mit neuer Sitzung versuchen
                 throw error
             }
         }
@@ -56,11 +54,11 @@ enum MeaningFinder {
         }
     }
 
-    static func Find(_ English: String) async -> [String] {
+    static func Find(_ Word: String, Mode: Direction) async -> [String] {
         guard UnavailableReason == nil else { return [] }
         // Literatur enthält auch drastische Wörter – für reine Textumwandlung die großzügigere Prüfung verwenden
         let Model = SystemLanguageModel(guardrails: .permissiveContentTransformations)
-        let Session = LanguageModelSession(model: Model, instructions: """
+        let Session = LanguageModelSession(model: Model, instructions: Mode == .EnglishToGerman ? """
             Du bist ein englisch-deutsches Wörterbuch für Leser englischer Literatur.
             Du erhältst ein englisches Wort oder eine kurze Wortgruppe.
             Nenne die gebräuchlichen deutschen Bedeutungen, die häufigste zuerst, höchstens vier.
@@ -71,9 +69,20 @@ enum MeaningFinder {
             Bank (Geldinstitut)
             Ufer (Fluss)
             Böschung (Gelände)
+            """ : """
+            Du bist ein deutsch-englisches Wörterbuch.
+            Du erhältst ein deutsches Wort oder eine kurze Wortgruppe.
+            Nenne die gebräuchlichen englischen Übersetzungen, die häufigste zuerst, höchstens vier.
+            Schreibe jede Übersetzung in eine eigene Zeile: englisches Wort, dahinter in Klammern
+            ein kurzer deutscher Hinweis zum Zusammenhang.
+            Gibt es nur eine Übersetzung, gib nur eine Zeile aus. Erfinde nichts. Keine weiteren Texte.
+            Beispiel für „Schloss“:
+            castle (Gebäude)
+            palace (prächtiger Wohnsitz)
+            lock (an einer Tür)
             """)
         let Options = GenerationOptions(sampling: .greedy, maximumResponseTokens: 160)
-        guard let Answer = try? await Session.respond(to: "Wort: \(English)", options: Options).content else { return [] }
+        guard let Answer = try? await Session.respond(to: "Wort: \(Word)", options: Options).content else { return [] }
         return Parse(Answer)
     }
 
@@ -94,29 +103,46 @@ enum MeaningFinder {
 /// Bereitet den erkannten Text zum Nachschlagen auf.
 @MainActor
 enum WordCleaner {
-    private static let FillerWords: Set<String> = ["um", "uh", "hmm", "mm", "mhm", "uh-huh", "er", "ah"]
+    /// Bis zu dieser Länge gilt der Text als Wort bzw. Wortgruppe, darüber als Satz
+    static let MaxPhraseWords = 4
+    private static let FillerWords: [Direction: Set<String>] = [
+        .EnglishToGerman: ["um", "uh", "hmm", "mm", "mhm", "uh-huh", "er", "ah"],
+        .GermanToEnglish: ["äh", "ähm", "öh", "hm", "hmm", "mm", "mhm", "ah"]
+    ]
     private static let Checker = UITextChecker()
 
-    /// „Weekend.“ → „weekend“; „London.“ → „London“; Füllwörter → nil
-    static func Clean(_ Text: String) -> String? {
+    /// „Weekend.“ → „weekend“; „London.“ → „London“; Füllwörter → nil; Sätze bleiben unverändert
+    static func Clean(_ Text: String, Mode: Direction) -> String? {
         var Result = Text.trimmingCharacters(in: .whitespacesAndNewlines)
-        let WordCount = Result.split(separator: " ").count
-        if WordCount <= 4 {
-            Result = Result.trimmingCharacters(in: CharacterSet(charactersIn: ".,;:!?…\"“”"))
-            Result = LowercaseFirstWord(Result)
+        if Result.split(separator: " ").count <= MaxPhraseWords {
+            // Ein Fragezeichen spricht für einen kurzen Satz („Where are you?“)
+            if !Result.hasSuffix("?") {
+                Result = Result.trimmingCharacters(in: CharacterSet(charactersIn: ".,;:!…\"“”„"))
+                Result = LowercaseFirstWord(Result, Mode: Mode)
+            }
         }
         guard Result.contains(where: { $0.isLetter }) else { return nil }
-        return FillerWords.contains(Result.lowercased()) ? nil : Result
+        return FillerWords[Mode, default: []].contains(Result.lowercased()) ? nil : Result
     }
 
     /// Die Erkennung schreibt den Satzanfang groß. Klein schreiben, wenn es das Wort auch klein gibt.
-    private static func LowercaseFirstWord(_ Text: String) -> String {
+    private static func LowercaseFirstWord(_ Text: String, Mode: Direction) -> String {
         guard let First = Text.split(separator: " ").first.map(String.init),
               First.dropFirst() == First.dropFirst().lowercased(), First != "I", !First.hasPrefix("I'"), !First.hasPrefix("I’") else { return Text }
+        if Mode == .GermanToEnglish, IsGermanNoun(First, In: Text) { return Text }
         let Lower = First.lowercased()
         let Range = Checker.rangeOfMisspelledWord(
-            in: Lower, range: NSRange(location: 0, length: Lower.utf16.count), startingAt: 0, wrap: false, language: "en_US"
+            in: Lower, range: NSRange(location: 0, length: Lower.utf16.count), startingAt: 0, wrap: false,
+            language: Mode == .EnglishToGerman ? "en_US" : "de_DE"
         )
         return Range.location == NSNotFound ? Lower + Text.dropFirst(First.count) : Text
+    }
+
+    /// „Weg“ (way) und „weg“ (away) unterscheiden: Substantive bleiben groß.
+    private static func IsGermanNoun(_ Word: String, In Text: String) -> Bool {
+        let Tagger = NLTagger(tagSchemes: [.lexicalClass])
+        Tagger.string = Text
+        Tagger.setLanguage(.german, range: Text.startIndex..<Text.endIndex)
+        return Tagger.tag(at: Text.startIndex, unit: .word, scheme: .lexicalClass).0 == .noun
     }
 }

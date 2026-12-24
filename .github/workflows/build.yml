@@ -17,7 +17,7 @@ jobs:
 
       - name: Worterkennung testen
         run: |
-          swiftc -o "$RUNNER_TEMP/AssemblerTests" Sources/UtteranceAssembler.swift Tests/main.swift
+          swiftc -o "$RUNNER_TEMP/AssemblerTests" Sources/UtteranceAssembler.swift Sources/PauseDetector.swift Tests/main.swift
           "$RUNNER_TEMP/AssemblerTests"
 
       - name: XcodeGen installieren

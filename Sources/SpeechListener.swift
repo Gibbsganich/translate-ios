@@ -2,7 +2,7 @@
 import Foundation
 import Speech
 
-/// Hört dauerhaft über das Mikrofon zu und liefert nach jeder Sprechpause das gesprochene Wort bzw. die Wortgruppe.
+/// Hört dauerhaft über das Mikrofon zu und liefert nach jeder Sprechpause das Gesprochene (Wort, Wortgruppe oder ganzer Satz).
 /// Erkennung mit Apples SpeechAnalyzer, ausschließlich auf dem Gerät.
 @MainActor
 final class SpeechListener {
@@ -20,7 +20,7 @@ final class SpeechListener {
     private var StableTask: Task<Void, Never>?
     private var Assembler = UtteranceAssembler()
     private var ShownText = ""
-    private var PauseSeconds = 0.7
+    private var PauseSeconds = 1.0
     private var IsFinishing = false
     private(set) var IsRunning = false
     private var Observers: [NSObjectProtocol] = []
@@ -49,7 +49,7 @@ final class SpeechListener {
             try await Request.downloadAndInstall()
         }
         guard let Format = await SpeechAnalyzer.bestAvailableAudioFormat(compatibleWith: [Module]) else {
-            throw AppError.Message("Das Sprachmodell für Englisch ist noch nicht bereit. Bitte später erneut versuchen.")
+            throw AppError.Message("Das Sprachmodell für die Spracherkennung ist noch nicht bereit. Bitte später erneut versuchen.")
         }
 
         let NewAnalyzer = SpeechAnalyzer(modules: [Module])
@@ -125,12 +125,18 @@ final class SpeechListener {
         OnPartial?(Text)
 
         // Zweite Absicherung neben der Pausenerkennung (z. B. bei Hintergrundgeräuschen):
-        // Ändert sich der Text eine Weile nicht mehr, gilt das Wort als beendet.
+        // Ändert sich der Text eine Weile nicht mehr, gilt die Äußerung als beendet. Wird noch gesprochen, wird weiter gewartet –
+        // aber nicht endlos, weil Dauergeräusche wie Sprache wirken können.
         StableTask?.cancel()
         guard IsRunning, !Text.isEmpty else { return }
         let Delay = max(1.6, PauseSeconds + 0.8)
         StableTask = Task { [weak self] in
             try? await Task.sleep(for: .seconds(Delay))
+            var Waited = Delay
+            while !Task.isCancelled, Waited < 6, self?.Capture.IsSpeaking == true {
+                try? await Task.sleep(for: .milliseconds(300))
+                Waited += 0.3
+            }
             guard !Task.isCancelled else { return }
             // Eigener Task: eintreffende Ergebnisse brechen StableTask ab, das Auswerten soll aber weiterlaufen
             Task { await self?.FinishUtterance() }
@@ -208,12 +214,10 @@ final class MicrophoneCapture: @unchecked Sendable {
     // Nur in ProcessQueue verwenden
     private var Converter: AVAudioConverter?
     private var Muted = false
-    private var PauseSeconds = 0.7
-    private var NoiseFloor: Double?
-    private var SpeechDuration = 0.0
-    private var SilenceDuration = 0.0
+    private var Detector = PauseDetector()
     private var FedFrames: Int64 = 0
 
+    var IsSpeaking: Bool { ProcessQueue.sync { Detector.IsSpeaking } }
     /// Länge des bisher an die Erkennung übergebenen Tons (Sekunden)
     var FedSeconds: Double {
         ProcessQueue.sync { Double(FedFrames) / (Target?.sampleRate ?? 16000) }
@@ -223,9 +227,8 @@ final class MicrophoneCapture: @unchecked Sendable {
         self.Target = Target
         self.Continuation = Continuation
         ProcessQueue.sync {
-            self.PauseSeconds = PauseSeconds
+            Detector = PauseDetector(PauseSeconds: PauseSeconds)
             Muted = false
-            NoiseFloor = nil
             FedFrames = 0
         }
         try StartEngine()
@@ -249,8 +252,7 @@ final class MicrophoneCapture: @unchecked Sendable {
     func SetMuted(_ Value: Bool) {
         ProcessQueue.async {
             self.Muted = Value
-            self.SpeechDuration = 0
-            self.SilenceDuration = 0
+            self.Detector.Reset()
         }
     }
 
@@ -264,8 +266,7 @@ final class MicrophoneCapture: @unchecked Sendable {
         NewConverter.primeMethod = .none
         ProcessQueue.sync {
             Converter = NewConverter
-            SpeechDuration = 0
-            SilenceDuration = 0
+            Detector.Reset()
         }
         Input.removeTap(onBus: 0)
         Input.installTap(onBus: 0, bufferSize: 2048, format: InputFormat) { [weak self] Buffer, _ in
@@ -311,24 +312,7 @@ final class MicrophoneCapture: @unchecked Sendable {
         for Index in 0..<Count { Sum += Channel[Index] * Channel[Index] }
         let Decibel = 20 * log10(sqrt(Double(Sum) / Double(Count)) + 1e-9)
         let Duration = Double(Count) / Buffer.format.sampleRate
-
-        // Grundrauschen mitführen, um Sprache von Stille zu unterscheiden
-        if let Floor = NoiseFloor {
-            NoiseFloor = Decibel < Floor ? Floor * 0.9 + Decibel * 0.1 : Floor + (Decibel - Floor) * 0.005
-        } else {
-            NoiseFloor = min(Decibel, -45)
-        }
-        if Decibel > max((NoiseFloor ?? -60) + 10, -55) {
-            SpeechDuration += Duration
-            SilenceDuration = 0
-        } else {
-            SilenceDuration += Duration
-            if SilenceDuration >= PauseSeconds, SpeechDuration > 0 {
-                let WasSpeech = SpeechDuration >= 0.1
-                SpeechDuration = 0
-                if WasSpeech { OnPause?() }
-            }
-        }
+        if Detector.Feed(Decibel: Decibel, Duration: Duration) { OnPause?() }
         OnLevel?(min(1, max(0, (Decibel + 60) / 50)))
     }
 }

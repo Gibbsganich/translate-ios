@@ -9,14 +9,14 @@ struct SettingsView: View {
         NavigationStack {
             Form {
                 Section {
-                    Picker("Aussprache", selection: $Prefs.RecognitionLocale) {
+                    Picker("Englische Aussprache", selection: $Prefs.RecognitionLocale) {
                         Text("Amerikanisch").tag("en-US")
                         Text("Britisch").tag("en-GB")
                     }
                     Picker("Sprechpause", selection: $Prefs.PauseSeconds) {
-                        Text("Kurz").tag(0.45)
-                        Text("Normal").tag(0.7)
-                        Text("Lang").tag(1.2)
+                        Text("Kurz").tag(0.7)
+                        Text("Normal").tag(1.0)
+                        Text("Lang").tag(1.6)
                     }
                     Picker("Automatisch beenden", selection: $Prefs.AutoStopMinutes) {
                         Text("nach 5 Minuten Stille").tag(5)
@@ -27,7 +27,7 @@ struct SettingsView: View {
                 } header: {
                     Text("Zuhören")
                 } footer: {
-                    Text("Nach der Sprechpause gilt ein Wort als beendet. „Lang“ hilft, wenn Wortgruppen getrennt werden."
+                    Text("Alles bis zur nächsten Sprechpause wird zusammen übersetzt. „Lang“ hilft, wenn Sätze getrennt werden; „Kurz“ zeigt einzelne Wörter schneller an."
                          + (IsListening ? " Aussprache und Sprechpause gelten ab dem nächsten Start des Zuhörens." : ""))
                 }
 

@@ -1,6 +1,6 @@
 # Datenschutzerklärung für die App „Translate DE“
 
-Stand: 22. Dezember 2026
+Stand: 24. Dezember 2026
 
 ## 1. Verantwortlicher
 
@@ -12,7 +12,8 @@ E-Mail: bs69@outlook.com
 
 ## 2. Grundsatz
 
-Translate DE ist eine Lesehilfe für iPhone und iPad: Gesprochene englische Wörter werden erkannt und ins Deutsche übersetzt.
+Translate DE ist eine Lesehilfe für iPhone und iPad: Gesprochene oder eingetippte
+Wörter und Sätze werden zwischen Englisch und Deutsch übersetzt.
 Die App ist so gebaut, dass der Anbieter **keine personenbezogenen Daten** der Nutzer erhält:
 
 - Es gibt keine Server des Anbieters, kein Benutzerkonto und keine Registrierung.
@@ -36,7 +37,7 @@ aber den ursprünglichen oder übersetzten Text. Diese Vorgänge verantwortet Ap
 
 ## 5. Speicherung auf dem Gerät
 
-Der Verlauf der nachgeschlagenen Wörter und die Einstellungen werden ausschließlich im Speicherbereich der App auf dem
+Der Verlauf der gesprochenen und eingetippten Texte mit ihren Übersetzungen und die Einstellungen werden ausschließlich im Speicherbereich der App auf dem
 Gerät gespeichert. Einzelne Einträge oder der gesamte Verlauf können in der App gelöscht werden; beim Löschen der App
 werden alle Daten entfernt. Ob die Daten in eine Gerätesicherung (z. B. iCloud-Backup) einbezogen werden, richtet sich
 nach den Einstellungen des Nutzers in iOS.

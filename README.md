@@ -1,4 +1,4 @@
-# Translate DE – Lesehilfe Englisch → Deutsch für iPhone und iPad
+# Translate DE – Lesehilfe Englisch–Deutsch für iPhone und iPad
 
 Beim Lesen englischer Literatur ein Wort laut sprechen – die App zeigt die deutsche Bedeutung an und liest sie auf
 Wunsch vor. Nach dem Start ist keine weitere Bedienung nötig. Alles läuft **auf dem Gerät**.
@@ -9,7 +9,11 @@ Wunsch vor. Nach dem Start ist keine weitere Bedienung nötig. Alles läuft **au
 2. Ein englisches Wort oder eine kurze Wortgruppe sprechen, z. B. „weekend“. Nach einer kurzen Pause erscheint „Wochenende“.
 3. Weiterlesen und beim nächsten Wort einfach wieder sprechen. Noch einmal tippen beendet das Zuhören.
 
-- **Vorlesen:** Schalter unter dem Knopf. Während des Vorlesens hört die App kurz weg.
+- **Richtung:** oben links antippen wechselt zwischen „Englisch > Deutsch“ und „Deutsch > Englisch“. Jede Richtung hat
+  ihren eigenen Verlauf.
+- **Sätze:** Alles bis zur nächsten Sprechpause wird zusammen übersetzt. Länge der Pause: Einstellungen.
+- **Tippen statt sprechen:** Tastatursymbol links neben dem Mikrofonknopf.
+- **Vorlesen:** Lautsprechersymbol rechts neben dem Knopf (durchgestrichen = stumm). Während des Vorlesens hört die App kurz weg.
 - **Bedeutungen (KI):** bis zu vier Bedeutungen mit Hinweis zum Zusammenhang; benötigt Apple Intelligence. Kann Fehler enthalten.
 - **Falsch verstanden?** Ähnlich klingende Wörter (z. B. „night“/„knight“) lassen sich antippen, wenn die Erkennung welche liefert.
 - **Im Wörterbuch nachschlagen:** öffnet das Wörterbuch von iOS. Englisch–Deutsch dort einmalig laden:
@@ -23,6 +27,7 @@ Wunsch vor. Nach dem Start ist keine weitere Bedienung nötig. Alles läuft **au
 |---|---|---|
 | Zuhören und Erkennen | SpeechAnalyzer / SpeechTranscriber (iOS 26) | `Sources/SpeechListener.swift` |
 | Wort zusammensetzen (mit Tests in `Tests/`) | – | `Sources/UtteranceAssembler.swift` |
+| Sprechpausen erkennen (mit Tests) | – | `Sources/PauseDetector.swift` |
 | Übersetzen | Translation | `Sources/Translator.swift` |
 | Weitere Bedeutungen | Foundation Models (Apple Intelligence) | `Sources/Translator.swift` |
 | Vorlesen | AVSpeechSynthesizer | `Sources/Speaker.swift` |
@@ -53,6 +58,7 @@ Datenschutzerklärung: [DATENSCHUTZ.md](DATENSCHUTZ.md)
 
 | Version | Änderungen |
 |---|---|
+| 1.1.0 | Beide Richtungen mit eigenem Verlauf; ganze Sätze bis zur Sprechpause; Eingabe über die Tastatur; Lautsprecher-Symbol statt Schalter |
 | 1.0.4 | Kein Flackern mehr; erkannte Wörter gehen nicht mehr verloren oder werden verkürzt („Turkey“ → „To“) |
 | 1.0.3 | Name „Translate DE“ wie in App Store Connect |
 | 1.0.2 | Neuer Name, weil „Translate“ bei Apple vergeben ist |

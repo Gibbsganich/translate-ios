@@ -79,5 +79,35 @@ Check("Noch nichts da", A.Commit()?.Text, nil)
 A.Add("Late", Alternatives: [], IsFinal: true, Start: 0, End: 2)
 Check("Verspätetes Wort", A.Commit()?.Text, "Late")
 
+// Ganzer Satz mit natürlichen Zwischenergebnissen
+A = UtteranceAssembler()
+A.Add("Man on the", Alternatives: [], IsFinal: false, Start: 0, End: 1)
+A.Add("Man on the", Alternatives: [], IsFinal: true, Start: 0, End: 1.2)
+A.Add("Moon", Alternatives: [], IsFinal: false, Start: 1.2, End: 2)
+Check("Satz in der Anzeige", A.DisplayText, "Man on the Moon")
+A.BeginFinish(At: 3)
+A.Add("Moon", Alternatives: [], IsFinal: true, Start: 1.2, End: 3)
+Check("Ganzer Satz", A.Commit()?.Text, "Man on the Moon")
+
+// Sprechpausen: (Lautstärke in dB, Dauer in Sekunden) → Zeitpunkte erkannter Pausen
+func Pauses(_ Parts: [(Double, Double)], Pause: Double = 1.0) -> String {
+    var Detector = PauseDetector(PauseSeconds: Pause)
+    var Time = 0.0
+    var Found: [String] = []
+    for (Decibel, Length) in Parts {
+        for _ in 0..<Int((Length / 0.1).rounded()) {
+            Time += 0.1
+            if Detector.Feed(Decibel: Decibel, Duration: 0.1) { Found.append(String(format: "%.1f", Time)) }
+        }
+    }
+    return Found.joined(separator: " ")
+}
+Check("Ein Wort", Pauses([(-65, 2), (-30, 0.5), (-65, 3)]), "3.5")
+Check("Kurzes Zögern im Satz", Pauses([(-65, 2), (-30, 0.8), (-65, 0.7), (-30, 0.5), (-65, 3)]), "5.0")
+Check("Leise Silben im Satz", Pauses([(-65, 2), (-35, 0.6), (-58, 1.2), (-35, 0.5), (-65, 3)]), "5.3")
+Check("Langer Satz", Pauses([(-60, 2), (-30, 6), (-48, 0.8), (-30, 6), (-60, 2)]), "17.8")
+Check("Zwei Wörter", Pauses([(-65, 2), (-30, 0.5), (-65, 3), (-30, 0.5), (-65, 3)]), "3.5 7.0")
+Check("Stille", Pauses([(-65, 10)]), "")
+
 print(Failures == 0 ? "Alle Tests bestanden" : "\(Failures) Fehler")
 exit(Failures == 0 ? 0 : 1)
